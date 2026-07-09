@@ -1,11 +1,28 @@
 /**
  * Booking store — the "tradie's side" of the loop.
  *
- * When the AI front desk books a job, it lands here, and the tradie sees it in
- * their Job Inbox (/dashboard). Persistence uses a Redis REST API (Vercel KV or
- * Upstash) when configured — it's dependency-free, just env vars — and falls
- * back to in-memory for local dev so nothing breaks without a database.
+ * Jobs are stored in a Redis hash (Vercel KV / Upstash) keyed by id so they can
+ * be updated in place — status changes and edited invoices. Falls back to an
+ * in-memory store for local dev so nothing breaks without a database.
  */
+
+export { JOB_STATUSES, STATUS_LABELS } from "./jobStatus";
+export type { JobStatus } from "./jobStatus";
+import type { JobStatus } from "./jobStatus";
+
+export interface LineItem {
+  desc: string;
+  qty: number;
+  unit: number; // ex-GST, AUD
+}
+
+export type InvoiceStatus = "draft" | "sent" | "paid";
+
+export interface Invoice {
+  items: LineItem[];
+  status: InvoiceStatus;
+  updatedAt: string; // ISO
+}
 
 export interface Booking {
   id: string;
@@ -18,8 +35,10 @@ export interface Booking {
   job: string;
   isEmergency: boolean;
   preferredTime?: string;
-  status: "new" | "confirmed" | "completed";
+  status: JobStatus;
   source: "ai-live" | "ai-demo";
+  /** Present once the tradie has opened/edited the invoice for this job. */
+  invoice?: Invoice;
 }
 
 const REST_URL =
@@ -51,8 +70,17 @@ async function redis(command: (string | number)[]): Promise<unknown> {
   return data.result;
 }
 
+// Hash key per tenant (new namespace — avoids the old list-based key).
 function key(tenantId: string) {
-  return `bookings:${tenantId}`;
+  return `jobs:${tenantId}`;
+}
+
+function parse(s: string): Booking | null {
+  try {
+    return JSON.parse(s) as Booking;
+  } catch {
+    return null;
+  }
 }
 
 export function newBookingId(): string {
@@ -63,8 +91,7 @@ export function newBookingId(): string {
 
 export async function saveBooking(b: Booking): Promise<void> {
   if (hasPersistentStore) {
-    // Newest first.
-    await redis(["LPUSH", key(b.tenantId), JSON.stringify(b)]);
+    await redis(["HSET", key(b.tenantId), b.id, JSON.stringify(b)]);
     return;
   }
   memory.unshift(b);
@@ -72,19 +99,15 @@ export async function saveBooking(b: Booking): Promise<void> {
 
 export async function listBookings(tenantId: string): Promise<Booking[]> {
   if (hasPersistentStore) {
-    const raw = (await redis(["LRANGE", key(tenantId), 0, 200])) as
-      | string[]
-      | null;
-    if (!raw) return [];
-    return raw
-      .map((s) => {
-        try {
-          return JSON.parse(s) as Booking;
-        } catch {
-          return null;
-        }
-      })
-      .filter((b): b is Booking => b !== null);
+    // Upstash REST returns HGETALL as a flat [field, value, field, value, ...].
+    const flat = (await redis(["HGETALL", key(tenantId)])) as string[] | null;
+    if (!flat || flat.length === 0) return [];
+    const out: Booking[] = [];
+    for (let i = 1; i < flat.length; i += 2) {
+      const b = parse(flat[i]);
+      if (b) out.push(b);
+    }
+    return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
   return memory.filter((b) => b.tenantId === tenantId);
 }
@@ -93,6 +116,26 @@ export async function getBooking(
   tenantId: string,
   id: string,
 ): Promise<Booking | null> {
-  const all = await listBookings(tenantId);
-  return all.find((b) => b.id === id) ?? null;
+  if (hasPersistentStore) {
+    const raw = (await redis(["HGET", key(tenantId), id])) as string | null;
+    return raw ? parse(raw) : null;
+  }
+  return memory.find((b) => b.tenantId === tenantId && b.id === id) ?? null;
+}
+
+export async function updateBooking(
+  tenantId: string,
+  id: string,
+  patch: Partial<Booking>,
+): Promise<Booking | null> {
+  const existing = await getBooking(tenantId, id);
+  if (!existing) return null;
+  const updated: Booking = { ...existing, ...patch, id, tenantId };
+  if (hasPersistentStore) {
+    await redis(["HSET", key(tenantId), id, JSON.stringify(updated)]);
+  } else {
+    const idx = memory.findIndex((b) => b.tenantId === tenantId && b.id === id);
+    if (idx >= 0) memory[idx] = updated;
+  }
+  return updated;
 }

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getActiveTenant } from "@/lib/tenants";
 import { listBookings, hasPersistentStore } from "@/lib/bookings";
+import StatusSelect from "@/components/StatusSelect";
 
 // Always render fresh — this is a live inbox, not a cached page.
 export const dynamic = "force-dynamic";
@@ -76,11 +77,12 @@ export default async function Dashboard() {
               <div className={`job-card ${b.isEmergency ? "urgent" : ""}`} key={b.id}>
                 <div className="job-top">
                   <div className="job-title">{b.job}</div>
-                  {b.isEmergency ? (
-                    <span className="pill pill-urgent">🚨 Emergency</span>
-                  ) : (
-                    <span className="pill pill-new">New</span>
-                  )}
+                  <div className="job-top-right">
+                    {b.isEmergency && (
+                      <span className="pill pill-urgent">🚨 Emergency</span>
+                    )}
+                    <StatusSelect id={b.id} status={b.status} />
+                  </div>
                 </div>
                 <div className="job-meta">
                   {b.name && <span>👤 {b.name}</span>}
@@ -108,9 +110,16 @@ export default async function Dashboard() {
                     {" · "}
                     {b.source === "ai-live" ? "AI front desk" : "AI (demo)"}
                   </span>
-                  <Link className="btn-invoice" href={`/dashboard/${b.id}/invoice`}>
-                    🧾 Create tax invoice
-                  </Link>
+                  <span className="job-foot-right">
+                    {b.invoice && (
+                      <span className={`inv-tag is-${b.invoice.status}`}>
+                        Invoice: {b.invoice.status}
+                      </span>
+                    )}
+                    <Link className="btn-invoice" href={`/dashboard/${b.id}/invoice`}>
+                      🧾 {b.invoice ? "Edit invoice" : "Create tax invoice"}
+                    </Link>
+                  </span>
                 </div>
               </div>
             ))}

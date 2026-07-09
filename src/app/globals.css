@@ -940,18 +940,209 @@ section.block {
   font-weight: 700;
 }
 
+/* ---------- Status selector (dashboard) ---------- */
+.job-top-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.status-select {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  background: #fff;
+  color: var(--ink);
+}
+.status-select:disabled {
+  opacity: 0.6;
+}
+.st-new {
+  background: #e8f2fb;
+  color: var(--brand);
+  border-color: #cfe4f6;
+}
+.st-contacted {
+  background: #fff4e0;
+  color: #a86a00;
+  border-color: #f6e0b0;
+}
+.st-booked {
+  background: #eae6fb;
+  color: #5b3fd1;
+  border-color: #d9d1f5;
+}
+.st-in_progress {
+  background: #fdf2d0;
+  color: #8a6d00;
+  border-color: #f2e29a;
+}
+.st-completed {
+  background: #e4f7ea;
+  color: #1f8a4c;
+  border-color: #c7ecd3;
+}
+.st-cancelled {
+  background: #f0f2f4;
+  color: #6a7683;
+  border-color: #e0e5ea;
+}
+.job-foot-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.inv-tag {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: capitalize;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f0f2f4;
+  color: #6a7683;
+}
+.inv-tag.is-sent {
+  background: #fff4e0;
+  color: #a86a00;
+}
+.inv-tag.is-paid {
+  background: #e4f7ea;
+  color: #1f8a4c;
+}
+
+/* ---------- Invoice editor ---------- */
+.inv-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 4px 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.inv-status-select {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-weight: 700;
+  margin-left: 6px;
+}
+.is-paid {
+  color: #1f8a4c;
+}
+.is-sent {
+  color: #a86a00;
+}
+.inv-input {
+  width: 100%;
+  border: 1px solid transparent;
+  border-bottom: 1px dashed #cdd6de;
+  border-radius: 6px;
+  padding: 7px 8px;
+  font-size: 14.5px;
+  font-family: inherit;
+  color: var(--ink);
+  background: #fbfdff;
+}
+.inv-input:focus {
+  outline: none;
+  border-color: var(--brand);
+  background: #fff;
+}
+.inv-input.num {
+  text-align: right;
+  width: 92px;
+}
+.inv-lines th.act,
+.inv-lines td.act {
+  width: 34px;
+  text-align: center;
+}
+.row-del {
+  border: 0;
+  background: #fdeaea;
+  color: #d13b3b;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.add-line {
+  margin-top: 10px;
+  border: 1px dashed var(--brand);
+  background: #fff;
+  color: var(--brand);
+  font-weight: 700;
+  border-radius: 8px;
+  padding: 8px 14px;
+  cursor: pointer;
+  font-size: 13.5px;
+}
+.inv-savebar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 22px;
+}
+.inv-saved {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1f8a4c;
+}
+.inv-saved.err {
+  color: #d13b3b;
+}
+.inv-hint {
+  font-size: 13px;
+  color: var(--muted);
+}
+.inv-stamp {
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 4px 12px;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+}
+
+/* Print visibility helpers */
+.print-only {
+  display: none;
+}
+
 @media print {
   .inv-wrap {
     background: #fff;
     padding: 0;
   }
-  .inv-toolbar {
-    display: none;
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: inline-block;
   }
   .inv-sheet {
     border: 0;
     box-shadow: none;
     max-width: none;
     padding: 0;
+  }
+  /* Render editable inputs as clean invoice text when printed. */
+  .inv-input {
+    border: 0;
+    background: transparent;
+    padding: 4px 8px;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .inv-lines td.act,
+  .inv-lines th.act {
+    display: none;
   }
 }
