@@ -155,6 +155,9 @@ export default function Home() {
           <div>
             {t.business.baseSuburb}, {t.business.state} · {t.business.phone} · {t.business.email}
           </div>
+          <div style={{ width: "100%", marginTop: 10, opacity: 0.75 }}>
+            <a href="/dashboard">Owner login → Job Inbox</a>
+          </div>
         </div>
       </footer>
 
